@@ -116,10 +116,9 @@ flowchart LR
   (`Person`, `Animal`, `Item`, `Location`, `Concept`) and temporal relationships into Neo4j.
 - **Response Orchestration**: `ResponseService` combines persona prompts, Level 1 user quick facts,
   Level 2 semantic memories, and recent context to generate responses via OpenAI.
-- **Dashboard & Sandbox**: FastAPI backend (`/api/`) and React 18 + TypeScript + Vite frontend
-  (`frontend/`, tested with Vitest and Testing Library) visualizes the interactive knowledge graph
-  using Vis-Network, tracks system health, and provides a sandbox chat simulator for regression
-  testing without Telegram.
+- **Dashboard & Sandbox**: FastAPI backend (`/api/`) and React frontend (`frontend/`) visualize
+  the interactive knowledge graph using Vis-Network, track system health, and provide a sandbox
+  chat simulator for regression testing without Telegram.
 
 ---
 
@@ -236,6 +235,10 @@ Variables are loaded from `.env`:
 | `WEB_HOST` | `127.0.0.1` | Dashboard bind address |
 | `WEB_PORT` | `8080` | Dashboard web port |
 | `WEB_ENABLE_SIMULATOR` | `false` | Enable chat sandbox endpoint in dashboard |
+| `DASHBOARD_USERNAME` | `admin` | Dashboard Basic Auth username |
+| `DASHBOARD_PASSWORD_HASH` | *required in compose* | bcrypt hash of the dashboard password (single-quote it in `.env`); see `.env.example` for the generator command |
+| `DASHBOARD_PASSWORD` | *(empty)* | Development-only plaintext password, used only when no hash is set |
+| `WEB_CORS_ORIGINS` | *(empty)* | Optional comma-separated extra CORS origins; empty = same-origin only |
 | `DEBUG` | `false` | Enable verbose debug logging |
 
 ### Telegram Proxy (Optional)
@@ -326,7 +329,7 @@ tg-bot/
 │   ├── noise_filter.json       # Heuristic noise filter stopword dictionary
 │   └── system_prompt.example.md# Example persona prompt
 ├── scripts/                    # CLI launchers for dashboard and simulator
-├── tests/                      # Pytest test suite (unit and integration tests)
+├── tests/                      # Pytest test suite
 ├── dev.bat                     # Windows developer control console
 ├── docker-compose.yml          # Production multi-container composition
 ├── Dockerfile                  # Multi-stage production container build
@@ -348,7 +351,7 @@ uv run ruff format --check .
 # Strict static type checking
 uv run mypy src/bot
 
-# Run test suite with code coverage check (90% minimum gate)
+# Run test suite
 uv run pytest --cov=bot
 
 # Frontend checks
@@ -377,6 +380,7 @@ uv run pre-commit install
    - Strong, unique passwords for `POSTGRES_PASSWORD` and `NEO4J_PASSWORD`.
    - Your `TELEGRAM_BOT_TOKEN` and `OPENAI_API_KEY`.
    - Your `GROUP_CHAT_ID` and `ADMIN_USER_ID`.
+   - `DASHBOARD_PASSWORD_HASH` — single-quoted bcrypt hash for the dashboard Basic Auth.
 4. **Deploy Stack**:
    ```bash
    docker compose up -d --build
@@ -386,8 +390,8 @@ uv run pre-commit install
    docker compose ps
    curl http://127.0.0.1:8080/api/health
    ```
-6. **Reverse Proxy (Recommended)**: Place Nginx, Traefik, or Caddy with HTTPS and Basic Authentication
-   in front of `127.0.0.1:8080` to securely access the Web Dashboard over the internet.
+6. **Reverse Proxy (Recommended)**: Place Nginx, Traefik, or Caddy with HTTPS in front of
+   `127.0.0.1:8080`; the dashboard serves its own Basic Auth (see `DASHBOARD_PASSWORD_HASH`).
 7. **Backups & maintenance**: Never copy, restore, or delete database files while the containers
    are running — Neo4j detects the change lazily and may panic days later. Always stop the service
    first (`docker compose stop neo4j`), do the file-level operation, then start it again. Back up
@@ -398,12 +402,6 @@ uv run pre-commit install
      tar czf /backup/neo4j-$(date +%F-%H%M).tar.gz -C /data .
    docker compose start neo4j
    ```
-
----
-
-## Repository
-
-- **GitHub**: [https://github.com/0resuto/tg-bot.git](https://github.com/0resuto/tg-bot.git)
 
 ---
 

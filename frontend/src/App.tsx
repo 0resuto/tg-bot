@@ -275,7 +275,8 @@ export const App: React.FC = () => {
             <span className="text-base">⚠️</span>
             <div>
               <span>
-                <strong>Backend Connection Lost:</strong> {pollingError}. Ensure the FastAPI server is running on port 8080:
+                <strong>Backend Connection Lost:</strong> {pollingError}. Ensure the FastAPI server
+                is running on port 8080:
               </span>
               <code className="ml-2 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300 font-mono text-[11px]">
                 uv run python scripts/dashboard_server.py

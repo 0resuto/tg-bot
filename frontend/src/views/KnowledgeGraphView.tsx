@@ -19,13 +19,62 @@ interface EntityGroupFilter {
 }
 
 const KNOWN_GROUPS: EntityGroupFilter[] = [
-  { group: 'Person', label: 'People', icon: '👤', activeBg: 'bg-emerald-950/60', activeBorder: 'border-emerald-600', activeText: 'text-emerald-300' },
-  { group: 'Animal', label: 'Animals', icon: '🐾', activeBg: 'bg-purple-950/60', activeBorder: 'border-purple-600', activeText: 'text-purple-300' },
-  { group: 'Item', label: 'Items', icon: '📦', activeBg: 'bg-blue-950/60', activeBorder: 'border-blue-600', activeText: 'text-blue-300' },
-  { group: 'Location', label: 'Locations', icon: '📍', activeBg: 'bg-orange-950/60', activeBorder: 'border-orange-600', activeText: 'text-orange-300' },
-  { group: 'Concept', label: 'Concepts', icon: '💡', activeBg: 'bg-yellow-950/60', activeBorder: 'border-yellow-600', activeText: 'text-yellow-300' },
-  { group: 'Episodic', label: 'Episodes', icon: '💬', activeBg: 'bg-violet-950/60', activeBorder: 'border-violet-600', activeText: 'text-violet-300' },
-  { group: 'Community', label: 'Communities', icon: '🌐', activeBg: 'bg-amber-950/60', activeBorder: 'border-amber-600', activeText: 'text-amber-300' },
+  {
+    group: 'Person',
+    label: 'People',
+    icon: '👤',
+    activeBg: 'bg-emerald-950/60',
+    activeBorder: 'border-emerald-600',
+    activeText: 'text-emerald-300',
+  },
+  {
+    group: 'Animal',
+    label: 'Animals',
+    icon: '🐾',
+    activeBg: 'bg-purple-950/60',
+    activeBorder: 'border-purple-600',
+    activeText: 'text-purple-300',
+  },
+  {
+    group: 'Item',
+    label: 'Items',
+    icon: '📦',
+    activeBg: 'bg-blue-950/60',
+    activeBorder: 'border-blue-600',
+    activeText: 'text-blue-300',
+  },
+  {
+    group: 'Location',
+    label: 'Locations',
+    icon: '📍',
+    activeBg: 'bg-orange-950/60',
+    activeBorder: 'border-orange-600',
+    activeText: 'text-orange-300',
+  },
+  {
+    group: 'Concept',
+    label: 'Concepts',
+    icon: '💡',
+    activeBg: 'bg-yellow-950/60',
+    activeBorder: 'border-yellow-600',
+    activeText: 'text-yellow-300',
+  },
+  {
+    group: 'Episodic',
+    label: 'Episodes',
+    icon: '💬',
+    activeBg: 'bg-violet-950/60',
+    activeBorder: 'border-violet-600',
+    activeText: 'text-violet-300',
+  },
+  {
+    group: 'Community',
+    label: 'Communities',
+    icon: '🌐',
+    activeBg: 'bg-amber-950/60',
+    activeBorder: 'border-amber-600',
+    activeText: 'text-amber-300',
+  },
 ];
 
 export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
@@ -245,7 +294,9 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
       net.on('selectNode', (params) => {
         if (params.nodes.length > 0) {
           const nId = params.nodes[0];
-          const node = filteredData.nodes.find((x) => x.id === nId) || graphDataRef.current?.nodes.find((x) => x.id === nId);
+          const node =
+            filteredData.nodes.find((x) => x.id === nId) ||
+            graphDataRef.current?.nodes.find((x) => x.id === nId);
           if (node) setSelectedItem({ type: 'node', data: node });
         }
       });
@@ -272,7 +323,8 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
 
   const neo4jBrowserUrl = import.meta.env.VITE_NEO4J_BROWSER_URL || 'http://127.0.0.1:17474';
 
-  const allSelected = availableFilters.length > 0 && availableFilters.every((g) => selectedGroups.has(g.group));
+  const allSelected =
+    availableFilters.length > 0 && availableFilters.every((g) => selectedGroups.has(g.group));
 
   return (
     <div className="flex flex-col h-full p-6 space-y-4">
@@ -327,9 +379,7 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
                   </span>
                   <span
                     className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                      isChecked
-                        ? 'bg-slate-900/90 text-slate-200'
-                        : 'bg-slate-900 text-slate-600'
+                      isChecked ? 'bg-slate-900/90 text-slate-200' : 'bg-slate-900 text-slate-600'
                     }`}
                   >
                     {nodeCounts[f.group] || 0}
@@ -417,10 +467,14 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
           <span className="font-semibold text-slate-300">Size by Connections:</span>
           <div className="flex items-center space-x-1.5 font-mono">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-sky-500/80" />
-            <span>{MIN_NODE_SIZE}px ({filteredData.degreeStats.min})</span>
+            <span>
+              {MIN_NODE_SIZE}px ({filteredData.degreeStats.min})
+            </span>
             <span className="text-slate-600">→</span>
             <span className="inline-block w-4 h-4 rounded-full bg-sky-400" />
-            <span>{MAX_NODE_SIZE}px ({filteredData.degreeStats.max})</span>
+            <span>
+              {MAX_NODE_SIZE}px ({filteredData.degreeStats.max})
+            </span>
           </div>
         </div>
       </div>
@@ -444,21 +498,26 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
           </div>
         )}
 
-        {filteredData.nodes.length === 0 && graphData?.nodes && graphData.nodes.length > 0 && !loadingGraph && (
-          <div className="absolute inset-0 z-5 flex flex-col items-center justify-center p-6 text-center text-slate-400">
-            <span className="text-3xl mb-2">🔍</span>
-            <span className="font-semibold text-slate-200 text-sm">No entities match selected filters</span>
-            <p className="text-xs text-slate-500 max-w-xs mt-1">
-              Check one or more categories above or click &quot;Select All&quot; to display nodes.
-            </p>
-            <button
-              onClick={selectAllGroups}
-              className="mt-3 px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold cursor-pointer transition shadow-sm"
-            >
-              Select All Entities
-            </button>
-          </div>
-        )}
+        {filteredData.nodes.length === 0 &&
+          graphData?.nodes &&
+          graphData.nodes.length > 0 &&
+          !loadingGraph && (
+            <div className="absolute inset-0 z-5 flex flex-col items-center justify-center p-6 text-center text-slate-400">
+              <span className="text-3xl mb-2">🔍</span>
+              <span className="font-semibold text-slate-200 text-sm">
+                No entities match selected filters
+              </span>
+              <p className="text-xs text-slate-500 max-w-xs mt-1">
+                Check one or more categories above or click &quot;Select All&quot; to display nodes.
+              </p>
+              <button
+                onClick={selectAllGroups}
+                className="mt-3 px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold cursor-pointer transition shadow-sm"
+              >
+                Select All Entities
+              </button>
+            </div>
+          )}
 
         <div ref={containerRef} className="w-full h-full" />
       </div>
@@ -477,11 +536,13 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-800 text-sky-300">
                 {selectedItem.type === 'node' ? (selectedItem.data as GraphNode).group : 'RELATION'}
               </span>
-              {selectedItem.type === 'node' && typeof (selectedItem.data as any).degree === 'number' && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-800">
-                  🔗 {(selectedItem.data as any).degree} {(selectedItem.data as any).degree === 1 ? 'Connection' : 'Connections'}
-                </span>
-              )}
+              {selectedItem.type === 'node' &&
+                typeof (selectedItem.data as any).degree === 'number' && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-800">
+                    🔗 {(selectedItem.data as any).degree}{' '}
+                    {(selectedItem.data as any).degree === 1 ? 'Connection' : 'Connections'}
+                  </span>
+                )}
             </div>
             <button
               onClick={() => setSelectedItem(null)}
@@ -491,17 +552,18 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
-            {selectedItem.type === 'node' && typeof (selectedItem.data as any).degree === 'number' && (
-              <div className="p-2 bg-slate-950/60 rounded-lg border border-sky-900/60">
-                <div className="text-sky-400 text-[10px] font-medium">Connections (Degree)</div>
-                <div className="text-white font-bold text-sm">
-                  {(selectedItem.data as any).degree}
-                  <span className="text-[10px] text-slate-500 font-normal ml-1">
-                    (size: {(selectedItem.data as any).size}px)
-                  </span>
+            {selectedItem.type === 'node' &&
+              typeof (selectedItem.data as any).degree === 'number' && (
+                <div className="p-2 bg-slate-950/60 rounded-lg border border-sky-900/60">
+                  <div className="text-sky-400 text-[10px] font-medium">Connections (Degree)</div>
+                  <div className="text-white font-bold text-sm">
+                    {(selectedItem.data as any).degree}
+                    <span className="text-[10px] text-slate-500 font-normal ml-1">
+                      (size: {(selectedItem.data as any).size}px)
+                    </span>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
             {Object.entries((selectedItem.data as GraphNode | GraphEdge).properties || {}).map(
               ([k, v]) => (
                 <div key={k} className="p-2 bg-slate-950/60 rounded-lg border border-slate-800">

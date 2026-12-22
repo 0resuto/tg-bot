@@ -19,7 +19,7 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
 
     // Form settings
     const [targetChatId, setTargetChatId] = useState<string>(() =>
-      selectedChatId ? String(selectedChatId) : ''
+      selectedChatId ? String(selectedChatId) : '',
     );
     const [gapMinutes, setGapMinutes] = useState<number>(20);
     const [maxMessages, setMaxMessages] = useState<number>(15);
@@ -126,7 +126,12 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
               if (expId) {
                 const numId = Number(expId);
                 if (!isNaN(numId)) {
-                  const autoId = numId > 0 ? (String(numId).startsWith('100') ? -numId : -Number(`100${numId}`)) : numId;
+                  const autoId =
+                    numId > 0
+                      ? String(numId).startsWith('100')
+                        ? -numId
+                        : -Number(`100${numId}`)
+                      : numId;
                   setTargetChatId(String(autoId));
                 }
               }
@@ -163,7 +168,7 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
           handleFileSelected(e.dataTransfer.files[0]);
         }
       },
-      [handleFileSelected]
+      [handleFileSelected],
     );
 
     // Run Dry-Run Preview
@@ -273,7 +278,8 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
             <span>Telegram Chat History Importer</span>
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Import Telegram Desktop JSON chat exports into Graphiti temporal knowledge graph & PostgreSQL
+            Import Telegram Desktop JSON chat exports into Graphiti temporal knowledge graph &
+            PostgreSQL
           </p>
         </div>
 
@@ -313,7 +319,8 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
               <div className="flex justify-between text-xs text-slate-300">
                 <span>{statusData?.current_stage}</span>
                 <span className="font-mono font-bold text-sky-400">
-                  {statusData?.processed_episodes} / {statusData?.total_episodes} ({statusData?.progress_percent}%)
+                  {statusData?.processed_episodes} / {statusData?.total_episodes} (
+                  {statusData?.progress_percent}%)
                 </span>
               </div>
               <div className="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
@@ -332,9 +339,12 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
             <div className="flex items-center space-x-3">
               <span className="text-2xl">🎉</span>
               <div>
-                <div className="text-sm font-bold text-emerald-300">Import Successfully Completed!</div>
+                <div className="text-sm font-bold text-emerald-300">
+                  Import Successfully Completed!
+                </div>
                 <div className="text-xs text-slate-300 mt-0.5">
-                  Ingested {statusData.last_summary.total_episodes} dialogue episodes ({statusData.last_summary.messages_ingested} messages) into Graphiti.
+                  Ingested {statusData.last_summary.total_episodes} dialogue episodes (
+                  {statusData.last_summary.messages_ingested} messages) into Graphiti.
                 </div>
               </div>
             </div>
@@ -357,11 +367,15 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
               <div className="space-y-1">
                 <div className="text-sm font-bold text-rose-300">Graphiti Import Failed</div>
                 <div className="text-xs text-rose-200 leading-relaxed font-mono">
-                  {statusData.error || statusData.current_stage || 'Unknown error occurred during ingestion.'}
+                  {statusData.error ||
+                    statusData.current_stage ||
+                    'Unknown error occurred during ingestion.'}
                 </div>
                 <div className="text-[11px] text-slate-400 pt-1">
-                  Progress before failure: {statusData.processed_episodes} / {statusData.total_episodes} episodes.
-                  {statusData.finished_at && ` (at ${new Date(statusData.finished_at).toLocaleTimeString()})`}
+                  Progress before failure: {statusData.processed_episodes} /{' '}
+                  {statusData.total_episodes} episodes.
+                  {statusData.finished_at &&
+                    ` (at ${new Date(statusData.finished_at).toLocaleTimeString()})`}
                 </div>
               </div>
             </div>
@@ -385,8 +399,8 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 isDragging
                   ? 'border-sky-500 bg-sky-950/30'
                   : file
-                  ? 'border-emerald-600/80 bg-slate-900/90'
-                  : 'border-slate-800 hover:border-slate-700 bg-slate-900/40'
+                    ? 'border-emerald-600/80 bg-slate-900/90'
+                    : 'border-slate-800 hover:border-slate-700 bg-slate-900/40'
               }`}
               onClick={() => {
                 const input = document.getElementById('json-file-input') as HTMLInputElement;
@@ -408,14 +422,18 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
               <div className="text-3xl mb-2">{file ? '📄' : '📁'}</div>
               {file ? (
                 <div className="space-y-2 w-full max-w-[240px]">
-                  <div className="text-xs font-bold text-emerald-400 truncate text-center">{file.name}</div>
+                  <div className="text-xs font-bold text-emerald-400 truncate text-center">
+                    {file.name}
+                  </div>
                   <div className="text-[11px] text-slate-400 font-mono text-center">
                     {(file.size / (1024 * 1024)).toFixed(2)} MB
                   </div>
                   {isParsingJson && (
                     <div className="space-y-1.5 pt-1">
                       <div className="flex justify-between items-center text-[10px] text-sky-400 font-medium">
-                        <span className="truncate max-w-[170px]">{fileReadStage || 'Reading file...'}</span>
+                        <span className="truncate max-w-[170px]">
+                          {fileReadStage || 'Reading file...'}
+                        </span>
                         <span className="font-mono">{fileReadProgress}%</span>
                       </div>
                       <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-800">
@@ -429,9 +447,13 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <div className="text-xs font-bold text-slate-200">Drag & drop result.json here</div>
+                  <div className="text-xs font-bold text-slate-200">
+                    Drag & drop result.json here
+                  </div>
                   <div className="text-[11px] text-slate-400">or click to browse from disk</div>
-                  <div className="text-[10px] text-slate-500 mt-2">Exported from Telegram Desktop in JSON format</div>
+                  <div className="text-[10px] text-slate-500 mt-2">
+                    Exported from Telegram Desktop in JSON format
+                  </div>
                 </div>
               )}
             </div>
@@ -483,7 +505,9 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 </div>
 
                 <div>
-                  <label className="text-slate-300 block mb-1 font-medium">API Delay (seconds):</label>
+                  <label className="text-slate-300 block mb-1 font-medium">
+                    API Delay (seconds):
+                  </label>
                   <input
                     type="number"
                     step={0.1}
@@ -600,7 +624,11 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 {/* Stage checklist / indicators */}
                 <div className="w-full max-w-md bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 space-y-2 text-xs">
                   <div className="flex items-center space-x-2">
-                    <span className={previewProgress >= 30 ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    <span
+                      className={
+                        previewProgress >= 30 ? 'text-emerald-400 font-bold' : 'text-slate-500'
+                      }
+                    >
                       {previewProgress >= 30 ? '✓' : '○'}
                     </span>
                     <span className={previewProgress >= 30 ? 'text-slate-200' : 'text-slate-500'}>
@@ -608,7 +636,11 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                     </span>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <span className={previewProgress >= 60 ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    <span
+                      className={
+                        previewProgress >= 60 ? 'text-emerald-400 font-bold' : 'text-slate-500'
+                      }
+                    >
                       {previewProgress >= 60 ? '✓' : '○'}
                     </span>
                     <span className={previewProgress >= 60 ? 'text-slate-200' : 'text-slate-500'}>
@@ -616,7 +648,11 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                     </span>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <span className={previewProgress >= 85 ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    <span
+                      className={
+                        previewProgress >= 85 ? 'text-emerald-400 font-bold' : 'text-slate-500'
+                      }
+                    >
                       {previewProgress >= 85 ? '✓' : '○'}
                     </span>
                     <span className={previewProgress >= 85 ? 'text-slate-200' : 'text-slate-500'}>
@@ -626,7 +662,8 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 </div>
 
                 <div className="text-[11px] text-slate-500 bg-slate-950/50 border border-slate-800/50 rounded-xl px-4 py-2 max-w-md text-center">
-                  💡 <span className="text-slate-400 font-medium">Safe dry-run:</span> No database writes or LLM tokens are consumed during preview analysis.
+                  💡 <span className="text-slate-400 font-medium">Safe dry-run:</span> No database
+                  writes or LLM tokens are consumed during preview analysis.
                 </div>
               </div>
             ) : previewData ? (
@@ -668,7 +705,9 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                     <div className="font-bold text-white flex items-center space-x-2">
                       <span>💬</span>
                       <span>{previewData.chat_title}</span>
-                      <span className="text-slate-400 font-normal font-mono">({previewData.chat_id})</span>
+                      <span className="text-slate-400 font-normal font-mono">
+                        ({previewData.chat_id})
+                      </span>
                     </div>
                     <span className="text-slate-400">
                       {previewData.members_count} Discovered Members
@@ -696,7 +735,8 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 {/* Sample Episodes Preview */}
                 <div className="space-y-3">
                   <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Dialogue Episodes Preview (First {previewData.sample_episodes.length} of {previewData.total_episodes})
+                    Dialogue Episodes Preview (First {previewData.sample_episodes.length} of{' '}
+                    {previewData.total_episodes})
                   </div>
 
                   <div className="space-y-3">
@@ -710,7 +750,9 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                             <span className="px-2 py-0.5 bg-sky-950 text-sky-300 border border-sky-800 rounded font-mono font-bold text-[10px]">
                               Episode #{ep.episode_index + 1}
                             </span>
-                            <span className="text-slate-400 font-medium">Author: {ep.source_user_name}</span>
+                            <span className="text-slate-400 font-medium">
+                              Author: {ep.source_user_name}
+                            </span>
                           </div>
                           <span className="text-[11px] text-slate-400 font-mono">
                             {new Date(ep.reference_time).toLocaleString()}
@@ -729,7 +771,9 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 <span className="text-4xl text-slate-600">📊</span>
                 <div className="text-sm font-bold text-slate-400">No Export Preview Loaded</div>
                 <p className="text-xs text-slate-500 max-w-sm">
-                  Upload a Telegram export JSON file on the left and click &quot;Run Dry-Run Preview&quot; to inspect noise filtering, chunking statistics, and sample episodes.
+                  Upload a Telegram export JSON file on the left and click &quot;Run Dry-Run
+                  Preview&quot; to inspect noise filtering, chunking statistics, and sample
+                  episodes.
                 </p>
               </div>
             )}
@@ -737,5 +781,5 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
         </div>
       </div>
     );
-  }
+  },
 );

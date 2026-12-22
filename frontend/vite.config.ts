@@ -6,6 +6,14 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/vis-network')) return 'vis-network';
+          if (id.includes('node_modules/vis-data')) return 'vis-data';
+        },
+      },
+    },
   },
   server: {
     port: 3000,

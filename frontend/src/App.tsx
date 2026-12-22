@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './services/api';
 import {
   ChatInfo,
@@ -16,13 +16,20 @@ import { Header } from './components/Header';
 import { Sidebar, TabType } from './components/Sidebar';
 import { ErrorBanner } from './components/ErrorBanner';
 import { OverviewView } from './views/OverviewView';
-import { KnowledgeGraphView } from './views/KnowledgeGraphView';
 import { MemoriesView } from './views/MemoriesView';
 import { ContextView } from './views/ContextView';
 import { AdminView } from './views/AdminView';
-import { ChatImporterView } from './views/ChatImporterView';
 import { LogsView } from './views/LogsView';
-import { SimulatorView } from './views/SimulatorView';
+
+const KnowledgeGraphView = lazy(() =>
+  import('./views/KnowledgeGraphView').then((module) => ({ default: module.KnowledgeGraphView })),
+);
+const ChatImporterView = lazy(() =>
+  import('./views/ChatImporterView').then((module) => ({ default: module.ChatImporterView })),
+);
+const SimulatorView = lazy(() =>
+  import('./views/SimulatorView').then((module) => ({ default: module.SimulatorView })),
+);
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) {
@@ -327,60 +334,68 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 overflow-hidden bg-slate-950 flex flex-col">
-          {activeTab === 'overview' && (
-            <OverviewView
-              stats={stats}
-              checklist={checklist}
-              factsCount={stats?.memory_stats?.total_episodes ?? memories.length}
-              graphNodesCount={stats?.memory_stats?.total_entities ?? 0}
-              graphEdgesCount={stats?.memory_stats?.total_relations ?? 0}
-              contextMessagesCount={contextMessages.length}
-              onNavigate={handleSelectTab}
-              onRefreshHealth={handleRefreshHealth}
-              isRefreshingHealth={isRefreshingHealth}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center text-sm text-slate-400">
+                Loading view...
+              </div>
+            }
+          >
+            {activeTab === 'overview' && (
+              <OverviewView
+                stats={stats}
+                checklist={checklist}
+                factsCount={stats?.memory_stats?.total_episodes ?? memories.length}
+                graphNodesCount={stats?.memory_stats?.total_entities ?? 0}
+                graphEdgesCount={stats?.memory_stats?.total_relations ?? 0}
+                contextMessagesCount={contextMessages.length}
+                onNavigate={handleSelectTab}
+                onRefreshHealth={handleRefreshHealth}
+                isRefreshingHealth={isRefreshingHealth}
+              />
+            )}
 
-          {activeTab === 'graph' && (
-            <KnowledgeGraphView
-              graphData={graphData}
-              loadingGraph={loadingGraph}
-              onRefreshGraph={loadGraph}
-            />
-          )}
+            {activeTab === 'graph' && (
+              <KnowledgeGraphView
+                graphData={graphData}
+                loadingGraph={loadingGraph}
+                onRefreshGraph={loadGraph}
+              />
+            )}
 
-          {activeTab === 'memories' && (
-            <MemoriesView memories={memories} onRefresh={refreshAllData} />
-          )}
+            {activeTab === 'memories' && (
+              <MemoriesView memories={memories} onRefresh={refreshAllData} />
+            )}
 
-          {activeTab === 'context' && (
-            <ContextView contextMessages={contextMessages} onRefresh={refreshAllData} />
-          )}
+            {activeTab === 'context' && (
+              <ContextView contextMessages={contextMessages} onRefresh={refreshAllData} />
+            )}
 
-          {activeTab === 'importer' && (
-            <ChatImporterView
-              selectedChatId={selectedChatId}
-              onNavigateToGraph={(chatId) => {
-                setSelectedChatId(chatId);
-                handleSelectTab('graph');
-              }}
-            />
-          )}
+            {activeTab === 'importer' && (
+              <ChatImporterView
+                selectedChatId={selectedChatId}
+                onNavigateToGraph={(chatId) => {
+                  setSelectedChatId(chatId);
+                  handleSelectTab('graph');
+                }}
+              />
+            )}
 
-          {activeTab === 'admin' && <AdminView stats={stats} selectedChatId={selectedChatId} />}
+            {activeTab === 'admin' && <AdminView stats={stats} selectedChatId={selectedChatId} />}
 
-          {activeTab === 'logs' && <LogsView logs={logs} onRefresh={refreshAllData} />}
+            {activeTab === 'logs' && <LogsView logs={logs} onRefresh={refreshAllData} />}
 
-          {activeTab === 'simulator' && (
-            <SimulatorView
-              users={simulatorUsers}
-              presets={simulatorPresets}
-              messages={simulatedMessages}
-              onSendMessage={handleSendSimulatedMessage}
-              loading={sendingMessage}
-              botName={botName}
-            />
-          )}
+            {activeTab === 'simulator' && (
+              <SimulatorView
+                users={simulatorUsers}
+                presets={simulatorPresets}
+                messages={simulatedMessages}
+                onSendMessage={handleSendSimulatedMessage}
+                loading={sendingMessage}
+                botName={botName}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
     </div>

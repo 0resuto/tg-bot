@@ -41,18 +41,25 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
     graphDataRef.current = graphData;
   }, [graphData]);
 
-  // Checkbox multi-select state for entity groups
-  const [selectedGroups, setSelectedGroups] = useState<Set<string>>(() => new Set());
+  // Checkbox multi-select state for entity groups. `null` means no manual
+  // selection yet, in which case every group present in the graph is shown.
+  const [userSelection, setUserSelection] = useState<Set<string> | null>(null);
   const [physicsEnabled, setPhysicsEnabled] = useState(true);
   const [selectedItem, setSelectedItem] = useState<SelectedGraphItem | null>(null);
 
-  // Auto-select all available groups whenever new graph data arrives
-  useEffect(() => {
-    if (graphData?.nodes && graphData.nodes.length > 0) {
-      const all = new Set(graphData.nodes.map((n) => n.group).filter(Boolean));
-      setSelectedGroups((prev) => (prev.size === 0 ? all : prev));
+  // All entity groups present in the current graph data
+  const allGroups = useMemo(() => {
+    const groups = new Set<string>();
+    if (graphData?.nodes) {
+      for (const n of graphData.nodes) {
+        if (n.group) groups.add(n.group);
+      }
     }
+    return groups;
   }, [graphData]);
+
+  // Effective selection: default to all groups, otherwise keep the user's choice
+  const selectedGroups = useMemo(() => userSelection ?? allGroups, [userSelection, allGroups]);
 
   // 2x larger size spread: min 12px, max 64px (spread: 52px vs previous 26px)
   const MIN_NODE_SIZE = 12;
@@ -84,26 +91,27 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
     return list;
   }, [graphData]);
 
-  const toggleGroup = useCallback((group: string) => {
-    setSelectedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(group)) {
-        next.delete(group);
-      } else {
-        next.add(group);
-      }
-      return next;
-    });
-  }, []);
+  const toggleGroup = useCallback(
+    (group: string) => {
+      setUserSelection((prev) => {
+        const next = new Set(prev ?? allGroups);
+        if (next.has(group)) {
+          next.delete(group);
+        } else {
+          next.add(group);
+        }
+        return next;
+      });
+    },
+    [allGroups],
+  );
 
   const selectAllGroups = useCallback(() => {
-    if (!graphData?.nodes) return;
-    const all = new Set(graphData.nodes.map((n) => n.group).filter(Boolean));
-    setSelectedGroups(all);
-  }, [graphData]);
+    setUserSelection(new Set(allGroups));
+  }, [allGroups]);
 
   const clearAllGroups = useCallback(() => {
-    setSelectedGroups(new Set());
+    setUserSelection(new Set());
   }, []);
 
   const filteredData = useMemo(() => {

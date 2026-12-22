@@ -345,7 +345,6 @@ export const App: React.FC = () => {
 
           {activeTab === 'importer' && (
             <ChatImporterView
-              chats={chats}
               selectedChatId={selectedChatId}
               onNavigateToGraph={(chatId) => {
                 setSelectedChatId(chatId);

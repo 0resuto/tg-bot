@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../services/api';
-import { ChatInfo, EpisodePreview, ImportPreviewResponse, ImportStatusResponse } from '../types';
+import { EpisodePreview, ImportPreviewResponse, ImportStatusResponse } from '../types';
 
 interface ChatImporterViewProps {
-  chats: ChatInfo[];
   selectedChatId: number | null;
   onNavigateToGraph?: (chatId: number) => void;
 }
 
 export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
-  ({ chats, selectedChatId, onNavigateToGraph }) => {
+  ({ selectedChatId, onNavigateToGraph }) => {
     // File state
     const [file, setFile] = useState<File | null>(null);
     const [fileJson, setFileJson] = useState<unknown | null>(null);
@@ -132,7 +131,7 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
                 }
               }
             }
-          } catch (err) {
+          } catch {
             setErrorMsg('Failed to parse JSON file. Ensure it is a valid Telegram export.');
             setFile(null);
             setFileJson(null);
@@ -205,7 +204,7 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
             pollIntervalRef.current = null;
           }
         }
-      } catch (err) {
+      } catch {
         // Silently tolerate transient polling errors
       }
     }, []);
@@ -248,7 +247,7 @@ export const ChatImporterView: React.FC<ChatImporterViewProps> = React.memo(
       try {
         await api.cancelImport();
         await pollStatus();
-      } catch (err) {
+      } catch {
         // Ignored
       }
     };

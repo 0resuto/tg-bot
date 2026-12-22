@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from bot.api.auth import check_basic_auth
 from bot.api.dependencies import WebContainer, get_container
 from bot.api.services.simulator_service import PRESET_USERS, SIMULATOR_CHAT_ID
 from bot.db.tables import ChatORM
@@ -62,10 +63,17 @@ class StartImportRequest(BaseModel):
 
 @router.get("/health")
 async def handle_get_health(
+    request: Request,
     container: Annotated[WebContainer, Depends(get_container)],
 ) -> dict[str, Any]:
-    """GET /api/health - Run live health checks against all production services."""
-    return await container.health_service.check_all()
+    """GET /api/health - Return live service checks for authenticated callers.
+
+    Unauthenticated probes get a minimal ``{"status": "ok"}`` response so
+    container healthchecks stay fast and public when auth is configured.
+    """
+    if check_basic_auth(request.headers.get("authorization"), container.settings):
+        return await container.health_service.check_all()
+    return {"status": "ok"}
 
 
 @router.get("/logs")

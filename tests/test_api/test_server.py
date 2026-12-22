@@ -10,12 +10,13 @@ import pytest
 
 from bot.api.dependencies import WebContainer
 from bot.api.server import create_web_app, run_web_server
-from bot.config import WebConfig
+from bot.config import Settings, WebConfig
 
 
 def _container() -> MagicMock:
     container = MagicMock(spec=WebContainer)
     container.is_initialized = True
+    container.settings = Settings(_env_file=None)
     container.config = WebConfig()
     container.health_service = MagicMock()
     container.health_service.items = []

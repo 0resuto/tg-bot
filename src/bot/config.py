@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     web_host: str = "127.0.0.1"
     web_port: int = 8080
     web_enable_simulator: bool = False
+    dashboard_username: str = "admin"
+    dashboard_password_hash: str = ""
+    dashboard_password: str = ""
+    web_cors_origins: str = ""
 
     def to_web_config(self, enable_simulator: bool | None = None) -> WebConfig:
         """Create a WebConfig instance populated from these Settings."""
@@ -124,6 +128,11 @@ class Settings(BaseSettings):
     def bot_name_list(self) -> list[str]:
         """Parse comma-separated bot names into a list."""
         return [n.strip() for n in self.bot_names.split(",") if n.strip()]
+
+    @property
+    def web_cors_origin_list(self) -> list[str]:
+        """Parse comma-separated allowed CORS origins into a list."""
+        return [o.strip() for o in self.web_cors_origins.split(",") if o.strip()]
 
     @property
     def postgres_dsn(self) -> str:

@@ -6,11 +6,13 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.staticfiles import StaticFiles
 
+from bot.api.auth import check_basic_auth, is_dashboard_auth_configured
 from bot.api.dependencies import WebContainer
 from bot.api.router import router
 from bot.config import Settings, WebConfig
@@ -37,9 +39,13 @@ def create_web_app(
     container: WebContainer | None = None,
 ) -> FastAPI:
     """Instantiate and configure the FastAPI web dashboard application."""
-    settings = settings or Settings()
-    config = config or (container.config if container else WebConfig())
-    container = container or WebContainer(settings=settings, config=config)
+    if container is None:
+        effective_settings = settings if isinstance(settings, Settings) else Settings()
+        effective_config = config or WebConfig()
+        container = WebContainer(settings=effective_settings, config=effective_config)
+    else:
+        effective_settings = settings if isinstance(settings, Settings) else container.settings
+        effective_config = config or container.config
 
     app = FastAPI(
         title="Telegram Memory Bot Dashboard",
@@ -49,10 +55,32 @@ def create_web_app(
     )
     app.state.container = container
 
-    # CORS Middleware
+    if not is_dashboard_auth_configured(effective_settings):
+        logger.warning("Dashboard authentication is disabled: set DASHBOARD_PASSWORD_HASH")
+
+    # HTTP Basic Auth for the dashboard UI and API. Registered before CORS so
+    # that CORSMiddleware wraps this middleware and answers preflight requests.
+    @app.middleware("http")
+    async def require_dashboard_auth(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        if (
+            is_dashboard_auth_configured(effective_settings)
+            and request.method != "OPTIONS"
+            and request.url.path != "/api/health"
+            and not check_basic_auth(request.headers.get("authorization"), effective_settings)
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Not authenticated"},
+                headers={"WWW-Authenticate": 'Basic realm="tg-bot dashboard"'},
+            )
+        return await call_next(request)
+
+    # CORS Middleware (same-origin only unless WEB_CORS_ORIGINS is configured)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=effective_settings.web_cors_origin_list,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
@@ -62,23 +90,23 @@ def create_web_app(
     app.include_router(router)
 
     # Static Assets & SPA Routing
-    dist_dir = config.static_dir
+    dist_dir = effective_config.static_dir
     if dist_dir.is_dir():
         assets_dir = dist_dir / "assets"
         if assets_dir.is_dir():
             app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
         app.mount("/static", StaticFiles(directory=dist_dir), name="static")
-    elif config.dev_static_dir.is_dir():
-        app.mount("/static", StaticFiles(directory=config.dev_static_dir), name="static")
+    elif effective_config.dev_static_dir.is_dir():
+        app.mount("/static", StaticFiles(directory=effective_config.dev_static_dir), name="static")
 
     @app.get("/", response_model=None)
     async def serve_index() -> FileResponse | JSONResponse:
         """Serve the single-page application index HTML."""
-        dist_index = config.static_dir / "index.html"
+        dist_index = effective_config.static_dir / "index.html"
         if dist_index.is_file():
             return FileResponse(dist_index)
 
-        dev_index = config.dev_static_dir / "index.html"
+        dev_index = effective_config.dev_static_dir / "index.html"
         if dev_index.is_file():
             return FileResponse(dev_index)
 

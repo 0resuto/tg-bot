@@ -17,6 +17,7 @@ services:
       neo4j:
         condition: service_healthy
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     networks:
       - botnet
 
@@ -51,6 +52,7 @@ services:
       retries: 3
       start_period: 15s
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     networks:
       - botnet
 
@@ -59,7 +61,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-tgbot}
       POSTGRES_USER: ${POSTGRES_USER:-tgbot}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-botpass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -68,6 +70,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     networks:
       - botnet
 
@@ -82,6 +85,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     networks:
       - botnet
 
@@ -89,18 +93,19 @@ services:
     # Pinned: never let `docker compose pull` silently change the database engine.
     image: neo4j:5.26.31-community
     environment:
-      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-password}
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set}
       NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP_INITIAL:-512m}
       NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX:-1g}
       NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-512m}
     volumes:
       - neo4jdata:/data
     healthcheck:
-      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:-password} 'RETURN 1' || exit 1"]
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set} 'RETURN 1' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    security_opt: [no-new-privileges:true]
     networks:
       - botnet
 

@@ -167,6 +167,10 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
   );
 
   const selectAllGroups = useCallback(() => {
+    if (allGroups.size === 0) {
+      setUserSelection(null);
+      return;
+    }
     setUserSelection(new Set(allGroups));
   }, [allGroups]);
 

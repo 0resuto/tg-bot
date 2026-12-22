@@ -226,7 +226,7 @@ Variables are loaded from `.env`:
 | `NEO4J_PASSWORD` | *required* | Neo4j password |
 | `BOT_NAMES` | `Bot` | Comma-separated names the bot responds to (e.g. `Bot, Ista`) |
 | `BOT_PERSONA_SYSTEM_PROMPT` | *(empty)* | Inline persona system prompt; `BOT_PERSONA_PROMPT_FILE` takes precedence when set |
-| `BOT_PERSONA_PROMPT_FILE` | `prompts/system_prompt.md` | Path to persona prompt markdown file |
+| `BOT_PERSONA_PROMPT_FILE` | *(empty)* | Path to persona prompt markdown file; takes precedence over inline when set |
 | `BOT_TIMEZONE` | `Europe/Moscow` | IANA timezone for dates in prompts and relative periods (`за неделю`, `last month`) |
 | `DEBOUNCE_SECONDS` | `10.0` | Sliding window in seconds for message debouncing |
 | `CONTEXT_WINDOW_MINUTES`| `15` | Minutes of conversation kept in recent context |
@@ -266,21 +266,7 @@ Notes:
 
 ## Web Dashboard & REST API
 
-The dashboard serves a single-page React application and REST API:
-
-| Endpoint | Method | Description |
-| :--- | :--- | :--- |
-| `/` | `GET` | Single-Page Application (React + Vis-Network) |
-| `/docs` | `GET` | Interactive Swagger API documentation |
-| `/api/health` | `GET` | Health checks for PostgreSQL, Redis, Neo4j, and OpenAI |
-| `/api/stats` | `GET` | Operational metrics, node counts, and model info |
-| `/api/chats` | `GET` | List recorded chats and group IDs |
-| `/api/graph` | `GET` | Graphiti nodes and edges formatted for Vis.js visualization |
-| `/api/memories` | `GET` | Extracted facts and temporal relations by chat |
-| `/api/context` | `GET` | Current Redis sliding-window messages for a chat |
-| `/api/logs` | `GET` | Diagnostic circular buffer of events and errors |
-| `/api/simulator/presets` | `GET` | Test users and scenario presets for sandbox |
-| `/api/simulator/send_message` | `POST` | Inject a virtual chat message (guarded by `WEB_ENABLE_SIMULATOR`) |
+The dashboard serves the single-page React app at `/` and the REST API under `/api/`. The API is documented interactively at `/docs` (behind the dashboard Basic Auth). `GET /api/health` is public and returns a minimal `{"status": "ok"}` without credentials; with valid Basic Auth it runs the full check for PostgreSQL, Redis, Neo4j, and OpenAI.
 
 ---
 

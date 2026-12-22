@@ -214,6 +214,7 @@ Variables are loaded from `.env`:
 | `OPENAI_RESPONSE_MAX_TOKENS` | `1500` | Maximum completion tokens per reply (includes reasoning tokens) |
 | `OPENAI_EXTRACTION_MODEL`| `gpt-4o-mini` | Model used by Graphiti for entity/relation extraction |
 | `OPENAI_EMBEDDING_MODEL`| `text-embedding-3-small` | Model used for vector embeddings |
+| `OPENAI_TIMEOUT_SECONDS` | `60.0` | Timeout in seconds for OpenAI API requests |
 | `POSTGRES_HOST` | `postgres` | PostgreSQL hostname |
 | `POSTGRES_PORT` | `5432` | PostgreSQL port |
 | `POSTGRES_DB` | `tgbot` | Database name |
@@ -224,11 +225,13 @@ Variables are loaded from `.env`:
 | `NEO4J_USER` | `neo4j` | Neo4j username |
 | `NEO4J_PASSWORD` | *required* | Neo4j password |
 | `BOT_NAMES` | `Bot` | Comma-separated names the bot responds to (e.g. `Bot, Ista`) |
+| `BOT_PERSONA_SYSTEM_PROMPT` | *(empty)* | Inline persona system prompt; `BOT_PERSONA_PROMPT_FILE` takes precedence when set |
 | `BOT_PERSONA_PROMPT_FILE` | `prompts/system_prompt.md` | Path to persona prompt markdown file |
 | `BOT_TIMEZONE` | `Europe/Moscow` | IANA timezone for dates in prompts and relative periods (`за неделю`, `last month`) |
 | `DEBOUNCE_SECONDS` | `10.0` | Sliding window in seconds for message debouncing |
 | `CONTEXT_WINDOW_MINUTES`| `15` | Minutes of conversation kept in recent context |
 | `CONTEXT_MIN_MESSAGES` | `10` | Minimum messages guaranteed in recent context buffer |
+| `CONTEXT_TTL_SECONDS` | `1209600` | TTL in seconds for Redis conversation context keys (14 days) |
 | `WEB_HOST` | `127.0.0.1` | Dashboard bind address |
 | `WEB_PORT` | `8080` | Dashboard web port |
 | `WEB_ENABLE_SIMULATOR` | `false` | Enable chat sandbox endpoint in dashboard |
@@ -322,7 +325,7 @@ tg-bot/
 │   ├── noise_filter.json       # Heuristic noise filter stopword dictionary
 │   └── system_prompt.example.md# Example persona prompt
 ├── scripts/                    # CLI launchers for dashboard and simulator
-├── tests/                      # Pytest test suite (137 unit and integration tests)
+├── tests/                      # Pytest test suite (256 unit and integration tests)
 ├── dev.bat                     # Windows developer control console
 ├── docker-compose.yml          # Production multi-container composition
 ├── Dockerfile                  # Multi-stage production container build

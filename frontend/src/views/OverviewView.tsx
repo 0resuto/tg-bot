@@ -1,6 +1,7 @@
 import React from 'react';
 import { HealthBadge } from '../components/HealthBadge';
 import { MetricCard } from '../components/MetricCard';
+import { TabType } from '../components/Sidebar';
 import { ChecklistItem, StatsResponse } from '../types';
 
 interface OverviewViewProps {
@@ -10,7 +11,7 @@ interface OverviewViewProps {
   graphNodesCount: number;
   graphEdgesCount: number;
   contextMessagesCount: number;
-  onNavigate: (tab: any) => void;
+  onNavigate: (tab: TabType) => void;
   onRefreshHealth: () => void;
   isRefreshingHealth: boolean;
 }

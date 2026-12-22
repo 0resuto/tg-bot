@@ -24,6 +24,19 @@ import { ChatImporterView } from './views/ChatImporterView';
 import { LogsView } from './views/LogsView';
 import { SimulatorView } from './views/SimulatorView';
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === 'string' && message) {
+      return message;
+    }
+  }
+  return fallback;
+}
+
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>(() => {
     return (localStorage.getItem('dashboard_active_tab') as TabType) || 'overview';
@@ -103,12 +116,12 @@ export const App: React.FC = () => {
       }
 
       setPollingError(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Refresh cycle failed', err);
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         setPollingError(null);
       } else {
-        setPollingError(err.message || 'Server connection error');
+        setPollingError(getErrorMessage(err, 'Server connection error'));
       }
     }
   }, []);
@@ -129,7 +142,7 @@ export const App: React.FC = () => {
     try {
       const data = await api.getGraph(chatId);
       setGraphData(data);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to load graph', err);
     } finally {
       setLoadingGraph(false);
@@ -148,10 +161,10 @@ export const App: React.FC = () => {
       const data = await api.getHealth();
       setHealthData(data);
       refreshAllData();
-    } catch (err: any) {
+    } catch (err) {
       setErrorBanner({
         title: 'Service health check failed',
-        error: err.message || String(err),
+        error: getErrorMessage(err, String(err)),
       });
     } finally {
       setIsRefreshingHealth(false);
@@ -244,10 +257,10 @@ export const App: React.FC = () => {
         }
         refreshAllData();
         loadGraph();
-      } catch (err: any) {
+      } catch (err) {
         setErrorBanner({
           title: 'Network Error',
-          error: err.message || 'Failed to send message to server.',
+          error: getErrorMessage(err, 'Failed to send message to server.'),
         });
       } finally {
         setSendingMessage(false);

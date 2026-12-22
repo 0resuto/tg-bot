@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Network } from 'vis-network';
+import { Network, type DataSetNodes, type Edge, type Node, type Options } from 'vis-network';
 import { DataSet } from 'vis-data';
 import { GraphEdge, GraphNode, GraphResponse, SelectedGraphItem } from '../types';
 
@@ -7,6 +7,17 @@ interface KnowledgeGraphViewProps {
   graphData: GraphResponse | null;
   loadingGraph: boolean;
   onRefreshGraph: () => void;
+}
+
+interface NetworkSelectionParams {
+  nodes: Array<string | number>;
+  edges: Array<string | number>;
+}
+
+type GraphItemData = GraphNode | GraphEdge;
+
+function hasDegree(data: GraphItemData): data is GraphNode & { degree: number } {
+  return 'degree' in data && typeof data.degree === 'number';
 }
 
 interface EntityGroupFilter {
@@ -238,14 +249,19 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
   useEffect(() => {
     if (!containerRef.current) return;
     if (filteredData.nodes.length === 0) {
-      networkRef.current?.setData({ nodes: new DataSet([]), edges: new DataSet([]) });
+      networkRef.current?.setData({
+        nodes: new DataSet<Node>([]),
+        edges: new DataSet<Edge>([]),
+      });
       return;
     }
 
-    const nodesDataSet = new DataSet<any>(filteredData.nodes as any);
-    const edgesDataSet = new DataSet<any>(filteredData.edges as any);
+    // GraphNode.icon is an emoji string while vis-network types Node.icon as an icon object.
+    // Dot-shaped nodes ignore `icon`, so the data is compatible at runtime.
+    const nodesDataSet = new DataSet(filteredData.nodes) as unknown as DataSetNodes;
+    const edgesDataSet = new DataSet<Edge>(filteredData.edges);
 
-    const options = {
+    const options: Options = {
       nodes: {
         shape: 'dot',
         font: { size: 12, color: '#f8fafc', strokeWidth: 2, strokeColor: '#0f172a' },
@@ -291,7 +307,7 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
       );
       networkRef.current = net;
 
-      net.on('selectNode', (params) => {
+      net.on('selectNode', (params: NetworkSelectionParams) => {
         if (params.nodes.length > 0) {
           const nId = params.nodes[0];
           const node =
@@ -301,7 +317,7 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
         }
       });
 
-      net.on('selectEdge', (params) => {
+      net.on('selectEdge', (params: NetworkSelectionParams) => {
         if (params.nodes.length === 0 && params.edges.length > 0) {
           const eId = params.edges[0];
           const edge = graphDataRef.current?.edges.find((x) => x.id === eId);
@@ -536,13 +552,12 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-800 text-sky-300">
                 {selectedItem.type === 'node' ? (selectedItem.data as GraphNode).group : 'RELATION'}
               </span>
-              {selectedItem.type === 'node' &&
-                typeof (selectedItem.data as any).degree === 'number' && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-800">
-                    🔗 {(selectedItem.data as any).degree}{' '}
-                    {(selectedItem.data as any).degree === 1 ? 'Connection' : 'Connections'}
-                  </span>
-                )}
+              {selectedItem.type === 'node' && hasDegree(selectedItem.data) && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-800">
+                  🔗 {selectedItem.data.degree}{' '}
+                  {selectedItem.data.degree === 1 ? 'Connection' : 'Connections'}
+                </span>
+              )}
             </div>
             <button
               onClick={() => setSelectedItem(null)}
@@ -552,18 +567,17 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
-            {selectedItem.type === 'node' &&
-              typeof (selectedItem.data as any).degree === 'number' && (
-                <div className="p-2 bg-slate-950/60 rounded-lg border border-sky-900/60">
-                  <div className="text-sky-400 text-[10px] font-medium">Connections (Degree)</div>
-                  <div className="text-white font-bold text-sm">
-                    {(selectedItem.data as any).degree}
-                    <span className="text-[10px] text-slate-500 font-normal ml-1">
-                      (size: {(selectedItem.data as any).size}px)
-                    </span>
-                  </div>
+            {selectedItem.type === 'node' && hasDegree(selectedItem.data) && (
+              <div className="p-2 bg-slate-950/60 rounded-lg border border-sky-900/60">
+                <div className="text-sky-400 text-[10px] font-medium">Connections (Degree)</div>
+                <div className="text-white font-bold text-sm">
+                  {selectedItem.data.degree}
+                  <span className="text-[10px] text-slate-500 font-normal ml-1">
+                    (size: {selectedItem.data.size}px)
+                  </span>
                 </div>
-              )}
+              </div>
+            )}
             {Object.entries((selectedItem.data as GraphNode | GraphEdge).properties || {}).map(
               ([k, v]) => (
                 <div key={k} className="p-2 bg-slate-950/60 rounded-lg border border-slate-800">

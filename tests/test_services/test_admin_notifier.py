@@ -88,3 +88,18 @@ async def test_notify_error_truncation():
 
     text = mock_bot.send_message.call_args.kwargs["text"]
     assert "[truncated]" in text
+
+
+@pytest.mark.asyncio
+async def test_notify_error_trims_history_and_survives_subscriber_error():
+    notifier = AdminNotifier(admin_chat_id=None, bot=None)
+    notifier.recent_alerts = [{"idx": i} for i in range(50)]
+
+    def failing_subscriber(entry):
+        raise RuntimeError("subscriber failed")
+
+    notifier.subscribe(failing_subscriber)
+    await notifier.notify_error(chat_id=1, user_display_name="Alice", error="boom")
+
+    assert len(notifier.recent_alerts) == 50
+    assert notifier.recent_alerts[-1]["error_msg"] == "boom"

@@ -393,3 +393,150 @@ async def test_safe_reply_forbidden_returns_none():
 
     res = await safe_reply(msg, "Bot response")
     assert res is None
+
+
+@pytest.mark.asyncio
+async def test_safe_reply_answer_parse_error_falls_back_to_plain_text():
+    from aiogram.exceptions import TelegramBadRequest
+
+    from bot.telegram.handlers.group_messages import safe_reply
+
+    msg = MagicMock(spec=Message)
+    expected_result = MagicMock(spec=Message)
+    msg.reply = AsyncMock(
+        side_effect=TelegramBadRequest(
+            method=MagicMock(), message="Bad Request: reply message not found"
+        )
+    )
+    msg.answer = AsyncMock(
+        side_effect=[
+            TelegramBadRequest(method=MagicMock(), message="Bad Request: can't parse entities"),
+            expected_result,
+        ]
+    )
+
+    res = await safe_reply(msg, "Plain response")
+
+    assert res is expected_result
+    msg.answer.assert_any_await("Plain response", parse_mode="HTML")
+    msg.answer.assert_awaited_with("Plain response", parse_mode=None)
+
+
+@pytest.mark.asyncio
+async def test_safe_reply_parse_error_then_missing_target_falls_back_to_answer():
+    from aiogram.exceptions import TelegramBadRequest
+
+    from bot.telegram.handlers.group_messages import safe_reply
+
+    msg = MagicMock(spec=Message)
+    expected_result = MagicMock(spec=Message)
+    msg.reply = AsyncMock(
+        side_effect=[
+            TelegramBadRequest(method=MagicMock(), message="Bad Request: can't parse entities"),
+            TelegramBadRequest(method=MagicMock(), message="Bad Request: reply message not found"),
+        ]
+    )
+    msg.answer = AsyncMock(return_value=expected_result)
+
+    res = await safe_reply(msg, "Plain response")
+
+    assert res is expected_result
+    msg.answer.assert_awaited_once_with("Plain response", parse_mode=None)
+
+
+@pytest.mark.asyncio
+async def test_handle_group_message_ignores_message_without_sender():
+    message = MagicMock(spec=Message)
+    message.from_user = None
+    member_repo = MagicMock(upsert_member=AsyncMock())
+
+    await handle_group_message(
+        message=message,
+        member_repo=member_repo,
+        context_builder=MagicMock(),
+        debouncer=MagicMock(),
+        mention_detector=MagicMock(),
+        response_service=MagicMock(),
+    )
+
+    member_repo.upsert_member.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_group_message_ignores_message_without_content():
+    user = User(id=123, is_bot=False, first_name="Alice")
+    chat = Chat(id=-100111222, type="supergroup", title="Test Group")
+    message = MagicMock(spec=Message)
+    message.from_user = user
+    message.chat = chat
+    message.text = None
+    message.caption = None
+    for attr in (
+        "photo",
+        "document",
+        "voice",
+        "audio",
+        "video",
+        "video_note",
+        "sticker",
+        "animation",
+        "location",
+        "poll",
+        "contact",
+    ):
+        setattr(message, attr, None)
+    member_repo = MagicMock(upsert_member=AsyncMock())
+
+    await handle_group_message(
+        message=message,
+        member_repo=member_repo,
+        context_builder=MagicMock(),
+        debouncer=MagicMock(),
+        mention_detector=MagicMock(),
+        response_service=MagicMock(),
+    )
+
+    member_repo.upsert_member.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_group_message_passes_reply_author_id():
+    user = User(id=123, is_bot=False, first_name="Alice")
+    chat = Chat(id=-100111222, type="supergroup", title="Test Group")
+    reply_author = User(id=77, is_bot=False, first_name="Bob")
+
+    message = MagicMock(spec=Message)
+    message.message_id = 60
+    message.from_user = user
+    message.chat = chat
+    message.text = "Replying to a message"
+    message.caption = None
+    message.date = datetime.now(UTC)
+    message.reply_to_message = MagicMock(spec=Message)
+    message.reply_to_message.message_id = 55
+    message.reply_to_message.from_user = reply_author
+    message.entities = None
+    message.caption_entities = None
+
+    member_repo = MagicMock(upsert_member=AsyncMock())
+    context_builder = MagicMock(add_message=AsyncMock(), get_context=AsyncMock(return_value=[]))
+    debouncer = MagicMock(on_message=AsyncMock())
+    mention_detector = MagicMock(is_addressed=MagicMock(return_value=False))
+    response_service = MagicMock(generate_response=AsyncMock())
+
+    await handle_group_message(
+        message=message,
+        member_repo=member_repo,
+        context_builder=context_builder,
+        debouncer=debouncer,
+        mention_detector=mention_detector,
+        response_service=response_service,
+    )
+
+    mention_detector.is_addressed.assert_called_once_with(
+        text="Replying to a message",
+        entities=None,
+        reply_to_user_id=77,
+    )
+    saved_msg: ChatMessage = context_builder.add_message.call_args.kwargs["msg"]
+    assert saved_msg.reply_to_message_id == 55

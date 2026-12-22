@@ -94,7 +94,28 @@ async def test_import_preview_invalid_payload(import_container):
         )
 
     assert res.status_code == 400
-    assert "error" in res.json()
+    assert res.json() == {"error": "Invalid chat import data"}
+
+
+@pytest.mark.asyncio
+async def test_import_start_error_returns_generic_message(import_container):
+    """POST /api/import/start failures must not leak internal exception text."""
+    import_container.chat_import_service.start_import = AsyncMock(
+        side_effect=RuntimeError("internal secret details")
+    )
+    app = create_web_app(import_container.config, container=import_container)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        res = await client.post(
+            "/api/import/start",
+            json={"data": {"id": 1, "name": "Test", "messages": []}},
+        )
+
+    assert res.status_code == 400
+    assert res.json() == {"error": "Invalid chat import data"}
+    assert "secret" not in res.text
 
 
 @pytest.mark.asyncio

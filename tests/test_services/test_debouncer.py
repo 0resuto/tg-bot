@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from datetime import datetime
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -106,3 +108,105 @@ async def test_debouncer_max_debounce_seconds_window_cap():
     assert len(flushed) == 1
     assert len(flushed[0]) == 3
     await d.shutdown()
+
+
+async def test_debouncer_flushes_immediately_when_max_window_elapsed():
+    flushed = []
+
+    async def on_flush(chat_id, user_id, messages):
+        flushed.append(messages)
+
+    d = MessageDebouncer(debounce_seconds=5.0, max_debounce_seconds=0.0, on_flush=on_flush)
+    await d.on_message(ChatMessage(1, 10, "instant", datetime.now(), 500, "Alice", None))
+    await asyncio.sleep(0.05)
+
+    assert len(flushed) == 1
+    await d.shutdown()
+
+
+def test_debouncer_schedule_flush_noop_when_closed():
+    d = MessageDebouncer(debounce_seconds=0.05, on_flush=AsyncMock())
+    d._closed = True
+
+    d._schedule_flush(1, 2)
+
+    assert not d._tasks
+
+
+async def test_debouncer_on_task_done_logs_exception():
+    d = MessageDebouncer()
+
+    async def boom():
+        raise RuntimeError("boom")
+
+    task = asyncio.create_task(boom())
+    with contextlib.suppress(RuntimeError):
+        await task
+    d._tasks.add(task)
+
+    d._on_task_done(task)
+
+    assert task not in d._tasks
+
+
+async def test_debouncer_flush_skips_when_processing_or_empty():
+    on_flush = AsyncMock()
+    d = MessageDebouncer(debounce_seconds=0.05, on_flush=on_flush)
+    key = (1, 10)
+    d._buffers[key] = [ChatMessage(1, 10, "text", datetime.now(), 1, "Alice", None)]
+    d._processing.add(key)
+
+    await d._flush(1, 10)
+    on_flush.assert_not_awaited()
+    assert key in d._buffers
+    d._processing.discard(key)
+
+    await d._flush(9, 9)
+    on_flush.assert_not_awaited()
+
+    no_callback = MessageDebouncer(debounce_seconds=0.05, on_flush=None)
+    no_callback._buffers[(2, 20)] = [ChatMessage(2, 20, "text", datetime.now(), 2, "Bob", None)]
+    await no_callback._flush(2, 20)
+    assert (2, 20) not in no_callback._buffers
+
+
+async def test_debouncer_reschedules_flush_for_messages_arriving_during_callback():
+    flushed = []
+
+    async def on_flush(chat_id, user_id, messages):
+        flushed.append(messages)
+        if len(flushed) == 1:
+            d._buffers.setdefault((chat_id, user_id), []).append(
+                ChatMessage(chat_id, user_id, "late arrival", datetime.now(), 2, "Alice", None)
+            )
+
+    d = MessageDebouncer(debounce_seconds=0.01, on_flush=on_flush)
+    await d.on_message(ChatMessage(1, 10, "first", datetime.now(), 1, "Alice", None))
+    await asyncio.sleep(0.1)
+
+    assert len(flushed) == 2
+    assert flushed[1][0].text == "late arrival"
+    await d.shutdown()
+
+
+async def test_debouncer_shutdown_waits_for_inflight_tasks():
+    started = asyncio.Event()
+    release = asyncio.Event()
+    flushed = []
+
+    async def on_flush(chat_id, user_id, messages):
+        flushed.append(messages)
+        started.set()
+        await release.wait()
+
+    d = MessageDebouncer(debounce_seconds=0.01, on_flush=on_flush)
+    await d.on_message(ChatMessage(1, 10, "in flight", datetime.now(), 1, "Alice", None))
+    await started.wait()
+
+    shutdown_task = asyncio.create_task(d.shutdown())
+    await asyncio.sleep(0.01)
+    assert not shutdown_task.done()
+    release.set()
+    await shutdown_task
+
+    assert len(flushed) == 1

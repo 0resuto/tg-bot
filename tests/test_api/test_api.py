@@ -292,3 +292,131 @@ async def test_chats_list_prepends_sandbox_when_enabled(simulator_client):
     assert len(chats) >= 1
     assert chats[0]["chat_id"] == SIMULATOR_CHAT_ID
     assert "Simulator" in chats[0]["title"]
+
+
+def _session_factory(session: MagicMock) -> MagicMock:
+    factory = MagicMock()
+    factory.return_value.__aenter__ = AsyncMock(return_value=session)
+    factory.return_value.__aexit__ = AsyncMock(return_value=False)
+    return factory
+
+
+@pytest.mark.asyncio
+async def test_chats_list_reads_records_from_database(dashboard_client, dashboard_container):
+    added_at = datetime(2026, 9, 17, 12, 0, tzinfo=UTC)
+    record = MagicMock(chat_id=-100777, title=None, added_at=added_at)
+    titled = MagicMock(chat_id=-100888, title="Friends", added_at=None)
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = [record, titled]
+    session = MagicMock()
+    session.execute = AsyncMock(return_value=result)
+    dashboard_container.session_factory = _session_factory(session)
+
+    resp = await dashboard_client.get("/api/chats")
+
+    assert resp.status_code == 200
+    chats = resp.json()["chats"]
+    assert chats == [
+        {
+            "chat_id": -100777,
+            "title": "Chat -100777",
+            "created_at": added_at.isoformat(),
+            "is_simulator": False,
+        },
+        {
+            "chat_id": -100888,
+            "title": "Friends",
+            "created_at": None,
+            "is_simulator": False,
+        },
+    ]
+
+
+@pytest.mark.asyncio
+async def test_chats_list_handles_database_error(dashboard_client, dashboard_container):
+    factory = MagicMock()
+    factory.return_value.__aenter__ = AsyncMock(side_effect=RuntimeError("db down"))
+    factory.return_value.__aexit__ = AsyncMock(return_value=False)
+    dashboard_container.session_factory = factory
+
+    resp = await dashboard_client.get("/api/chats")
+
+    assert resp.status_code == 200
+    assert resp.json() == {"chats": []}
+
+
+@pytest.mark.asyncio
+async def test_logs_endpoint_includes_simulator_logs_and_admin_alerts(
+    dashboard_client, dashboard_container
+):
+    simulator = MagicMock()
+    simulator.logs = [{"event": "first"}, {"event": "second"}]
+    simulator.current_status = "processing"
+    simulator.last_error = "previous error"
+    dashboard_container.simulator_service = simulator
+
+    notifier = MagicMock()
+    notifier.recent_alerts = [{"alert": 1}, {"alert": 2}]
+    dashboard_container.admin_notifier = notifier
+
+    resp = await dashboard_client.get("/api/logs")
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["current_status"] == "processing"
+    assert data["last_error"] == "previous error"
+    assert data["logs"] == [{"event": "second"}, {"event": "first"}]
+    assert data["admin_alerts"] == [{"alert": 2}, {"alert": 1}]
+
+
+@pytest.mark.asyncio
+async def test_stats_endpoint_fetches_memory_stats_for_chat(dashboard_client, dashboard_container):
+    resp = await dashboard_client.get("/api/stats?chat_id=123")
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["facts_count"] == 10
+    assert data["entities_count"] == 5
+    dashboard_container.memory_query_service.get_stats.assert_awaited_once_with(123)
+
+
+@pytest.mark.asyncio
+async def test_get_memories_returns_empty_without_memory_query_service(
+    dashboard_client, dashboard_container
+):
+    dashboard_container.memory_query_service = None
+
+    resp = await dashboard_client.get("/api/memories?chat_id=123")
+
+    assert resp.status_code == 200
+    assert resp.json() == {"facts": []}
+
+
+@pytest.mark.asyncio
+async def test_simulator_send_message_rejects_empty_text(simulator_client):
+    resp = await simulator_client.post(
+        "/api/simulator/send_message",
+        json={"user_id": 1, "user_name": "Alice", "text": "   "},
+    )
+
+    assert resp.status_code == 400
+    assert resp.json()["success"] is False
+    assert "empty" in resp.json()["error"]
+
+
+@pytest.mark.asyncio
+async def test_simulator_send_message_failure_hides_exception_details(
+    simulator_client, simulator_container
+):
+    simulator_container.simulator_service.send_simulated_message = AsyncMock(
+        side_effect=RuntimeError("internal secret traceback")
+    )
+
+    resp = await simulator_client.post(
+        "/api/simulator/send_message",
+        json={"user_id": 1, "user_name": "Alice", "text": "Hello bot"},
+    )
+
+    assert resp.status_code == 500
+    assert resp.json() == {"success": False, "error": "Simulator request failed"}
+    assert "secret" not in resp.text

@@ -110,3 +110,38 @@ async def test_search_memories_forwards_time_window():
     assert captured["query"] == "coffee"
     assert captured["group_id"] == "-100"
     assert captured["valid_at_range"] == window
+
+
+async def test_ingest_messages_noop_for_empty_batch(memory_service):
+    await memory_service.ingest_messages(1, 10, [])
+    assert memory_service.memory.episodes == []
+
+
+async def test_ingest_messages_swallows_backend_error():
+    class FailingIngestBackend:
+        async def ingest_episode(self, *args, **kwargs):
+            raise RuntimeError("graph down")
+
+    svc = MemoryService(memory=FailingIngestBackend())  # type: ignore[arg-type]
+    msg = ChatMessage(
+        chat_id=1,
+        user_id=10,
+        text="Alice moved to a new office downtown",
+        timestamp=datetime.now(),
+        message_id=200,
+        display_name="Alice",
+    )
+    await svc.ingest_messages(1, 10, [msg])
+
+
+async def test_get_stats_returns_empty_stats_on_backend_error():
+    class FailingStatsBackend:
+        async def get_stats(self, *args, **kwargs):
+            raise RuntimeError("neo4j down")
+
+    svc = MemoryService(memory=FailingStatsBackend())  # type: ignore[arg-type]
+    stats = await svc.get_stats(1)
+    assert stats.total_entities == 0
+    assert stats.total_relations == 0
+    assert stats.total_episodes == 0
+    assert stats.last_ingestion_at is None

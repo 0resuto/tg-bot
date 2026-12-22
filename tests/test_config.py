@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
@@ -101,6 +102,38 @@ def test_unsupported_proxy_scheme_fails_fast():
         settings = Settings(_env_file=None)
     with pytest.raises(ValueError, match="unsupported scheme"):
         settings.validate_for_bot_runtime()
+
+
+def test_id_fields_accept_none_and_convert_objects():
+    settings = Settings(
+        _env_file=None,
+        admin_user_id=None,
+        admin_chat_id=Decimal("42"),
+        group_chat_id=" 1,000 ",
+    )
+    assert settings.admin_user_id == 0
+    assert settings.admin_chat_id == 42
+    assert settings.group_chat_id == 1000
+
+
+def test_get_persona_prompt_reads_configured_file(tmp_path):
+    prompt_file = tmp_path / "persona.txt"
+    prompt_file.write_text("Custom persona prompt", encoding="utf-8")
+    settings = Settings(
+        _env_file=None,
+        bot_persona_prompt_file=str(prompt_file),
+        bot_persona_system_prompt="Fallback prompt",
+    )
+    assert settings.get_persona_prompt() == "Custom persona prompt"
+
+
+def test_get_persona_prompt_falls_back_when_file_missing(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        bot_persona_prompt_file=str(tmp_path / "missing.txt"),
+        bot_persona_system_prompt="Fallback prompt",
+    )
+    assert settings.get_persona_prompt() == "Fallback prompt"
 
 
 def test_json_logging_exception_serialization():

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 
 from bot.models import ChatMessage
@@ -84,3 +85,41 @@ def test_noise_filter_filter_batch():
     assert len(filtered) == 1
     assert filtered[0].message_id == 3
     assert filtered[0].text == "Я сегодня защитила диплом по биохимии!"
+
+
+def test_noise_filter_loads_custom_json_config(tmp_path):
+    config_file = tmp_path / "custom.json"
+    config_file.write_text(
+        json.dumps(
+            {
+                "min_length": 3,
+                "ignore_prefixes": ["!"],
+                "standalone_media_tags": ["[Custom]"],
+                "sticker_prefix": "[Sticker",
+                "filler_words": ["meh"],
+                "regex_patterns": ["^spam", ""],
+            }
+        ),
+        encoding="utf-8",
+    )
+    filter_service = MessageNoiseFilter(config_file)
+
+    assert filter_service.min_length == 3
+    assert filter_service.is_meaningful_text("!command") is False
+    assert filter_service.is_meaningful_text("[Custom]") is False
+    assert filter_service.is_meaningful_text("meh") is False
+    assert filter_service.is_meaningful_text("spam alert") is False
+    assert filter_service.is_meaningful_text("real fact here") is True
+    assert filter_service.is_meaningful_text("   ") is False
+
+
+def test_noise_filter_handles_invalid_json_and_missing_config(tmp_path, monkeypatch):
+    bad_config = tmp_path / "bad.json"
+    bad_config.write_text("{not valid json", encoding="utf-8")
+    filter_service = MessageNoiseFilter(bad_config)
+    assert filter_service.min_length == 4
+    assert filter_service.is_meaningful_text("meaningful sentence") is True
+
+    monkeypatch.chdir(tmp_path)
+    fallback_service = MessageNoiseFilter(str(tmp_path / "missing.json"))
+    assert fallback_service.min_length == 4

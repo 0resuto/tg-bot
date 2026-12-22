@@ -14,21 +14,25 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
+          version: "0.11.1"
           enable-cache: true
 
+      - name: Check lockfile is up to date
+        run: uv lock --check
+
       - name: Install dependencies
-        run: uv sync --extra dev
+        run: uv sync --frozen --extra dev
 
       - name: Ruff
         run: |
-          uv run ruff check src/ tests/ scripts/ alembic/
-          uv run ruff format --check .
+          uv run --frozen --extra dev ruff check src/ tests/ scripts/ alembic/
+          uv run --frozen --extra dev ruff format --check .
 
       - name: Mypy (strict)
-        run: uv run mypy src/bot
+        run: uv run --frozen --extra dev mypy src/bot
 
       - name: Pytest
-        run: uv run pytest -q --cov=bot --cov-report=term-missing
+        run: uv run --frozen --extra dev pytest -q --cov=bot --cov-report=term-missing
 
   frontend:
     runs-on: ubuntu-latest

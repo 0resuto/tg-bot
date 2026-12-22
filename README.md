@@ -116,9 +116,10 @@ flowchart LR
   (`Person`, `Animal`, `Item`, `Location`, `Concept`) and temporal relationships into Neo4j.
 - **Response Orchestration**: `ResponseService` combines persona prompts, Level 1 user quick facts,
   Level 2 semantic memories, and recent context to generate responses via OpenAI.
-- **Dashboard & Sandbox**: FastAPI backend (`/api/`) and React frontend (`frontend/`) visualizes
-  the interactive knowledge graph using Vis-Network, tracks system health, and provides a sandbox
-  chat simulator for regression testing without Telegram.
+- **Dashboard & Sandbox**: FastAPI backend (`/api/`) and React 18 + TypeScript + Vite frontend
+  (`frontend/`, tested with Vitest and Testing Library) visualizes the interactive knowledge graph
+  using Vis-Network, tracks system health, and provides a sandbox chat simulator for regression
+  testing without Telegram.
 
 ---
 
@@ -353,6 +354,7 @@ uv run pytest --cov=bot
 # Frontend checks
 npm --prefix frontend run lint
 npm --prefix frontend run format:check
+npm --prefix frontend run test
 npm --prefix frontend run build
 
 # Install pre-commit hooks

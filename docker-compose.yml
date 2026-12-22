@@ -32,6 +32,8 @@ services:
       POSTGRES_PORT: 5432
       REDIS_URL: redis://redis:6379/0
       NEO4J_URI: bolt://neo4j:7687
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-admin}
+      DASHBOARD_PASSWORD_HASH: ${DASHBOARD_PASSWORD_HASH:?DASHBOARD_PASSWORD_HASH must be set}
     ports:
       - "${WEB_HOST:-127.0.0.1}:${WEB_PORT:-8080}:8080"
     depends_on:

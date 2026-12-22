@@ -10,7 +10,7 @@ RUN npm run build
 FROM python:3.12-slim AS builder
 
 WORKDIR /app
-RUN pip install uv
+RUN pip install --no-cache-dir uv==0.11.1
 
 # Copy project files for dependency installation
 COPY README.md pyproject.toml uv.lock* ./

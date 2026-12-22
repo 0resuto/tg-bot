@@ -326,7 +326,7 @@ tg-bot/
 │   ├── noise_filter.json       # Heuristic noise filter stopword dictionary
 │   └── system_prompt.example.md# Example persona prompt
 ├── scripts/                    # CLI launchers for dashboard and simulator
-├── tests/                      # Pytest test suite (256 unit and integration tests)
+├── tests/                      # Pytest test suite (unit and integration tests)
 ├── dev.bat                     # Windows developer control console
 ├── docker-compose.yml          # Production multi-container composition
 ├── Dockerfile                  # Multi-stage production container build
@@ -348,7 +348,7 @@ uv run ruff format --check .
 # Strict static type checking
 uv run mypy src/bot
 
-# Run test suite with code coverage check (80% minimum gate)
+# Run test suite with code coverage check (90% minimum gate)
 uv run pytest --cov=bot
 
 # Frontend checks

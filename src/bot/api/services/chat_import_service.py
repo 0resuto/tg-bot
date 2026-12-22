@@ -268,8 +268,8 @@ class ChatImportService:
             logger.info("Chat history import task was cancelled")
         except Exception as exc:
             self.status = "failed"
-            self.error = str(exc)
-            self.current_stage = f"Failed with error: {exc}"
+            self.error = "Import failed"
+            self.current_stage = "Import failed"
             self.finished_at = datetime.now(UTC).isoformat()
             logger.error("Chat history import task failed", exc_info=exc)
 

@@ -79,5 +79,7 @@ async def test_check_all_flags_missing_credentials_and_failures():
     by_id = {item["id"]: item for item in data["items"]}
     assert "OPENAI_API_KEY" in by_id["openai"]["error"]
     assert "NEO4J_PASSWORD" in by_id["neo4j"]["error"]
-    assert "pg down" in by_id["postgres"]["error"]
-    assert "redis down" in by_id["redis"]["error"]
+    assert by_id["postgres"]["error"] == "PostgreSQL unavailable"
+    assert by_id["redis"]["error"] == "Redis unavailable"
+    assert "pg down" not in by_id["postgres"]["error"]
+    assert "redis down" not in by_id["redis"]["error"]

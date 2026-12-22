@@ -66,7 +66,7 @@ class SystemHealthService:
         except Exception as exc:
             logger.warning("PostgreSQL health check failed", error=str(exc))
             pg_check["status"] = "error"
-            pg_check["error"] = f"PostgreSQL error: {exc}"
+            pg_check["error"] = "PostgreSQL unavailable"
             pg_check["message"] = (
                 f"Cannot connect to {self.settings.postgres_host}:{self.settings.postgres_port}"
             )
@@ -90,7 +90,7 @@ class SystemHealthService:
         except Exception as exc:
             logger.warning("Redis health check failed", error=str(exc))
             redis_check["status"] = "error"
-            redis_check["error"] = f"Redis error: {exc}"
+            redis_check["error"] = "Redis unavailable"
             redis_check["message"] = f"Cannot connect to {self.settings.redis_url}"
         checks.append(redis_check)
 
@@ -122,7 +122,7 @@ class SystemHealthService:
             except Exception as exc:
                 logger.warning("Neo4j health check failed", error=str(exc))
                 neo_check["status"] = "error"
-                neo_check["error"] = f"Neo4j error: {exc}"
+                neo_check["error"] = "Neo4j unavailable"
                 neo_check["message"] = f"Cannot connect to {self.settings.neo4j_uri}"
         checks.append(neo_check)
 

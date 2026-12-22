@@ -287,9 +287,10 @@ async def handle_send_message(
             reply_to_bot=payload.reply_to_bot,
         )
     except Exception as exc:
+        logger.error("Failed to send simulated message", error=str(exc), exc_info=exc)
         return JSONResponse(
             status_code=500,
-            content={"success": False, "error": str(exc)},
+            content={"success": False, "error": "Simulator request failed"},
         )
 
 
@@ -313,8 +314,8 @@ async def handle_import_preview(
             min_length=payload.min_length,
         )
     except Exception as exc:
-        logger.error("Failed to generate chat import preview", error=str(exc))
-        return JSONResponse(status_code=400, content={"error": str(exc)})
+        logger.error("Failed to generate chat import preview", error=str(exc), exc_info=exc)
+        return JSONResponse(status_code=400, content={"error": "Invalid chat import data"})
 
 
 @router.post("/import/start")
@@ -334,8 +335,8 @@ async def handle_import_start(
             min_length=payload.min_length,
         )
     except Exception as exc:
-        logger.error("Failed to start chat history import", error=str(exc))
-        return JSONResponse(status_code=400, content={"error": str(exc)})
+        logger.error("Failed to start chat history import", error=str(exc), exc_info=exc)
+        return JSONResponse(status_code=400, content={"error": "Invalid chat import data"})
 
 
 @router.get("/import/status")

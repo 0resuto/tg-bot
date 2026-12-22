@@ -160,4 +160,5 @@ async def test_get_stats_reports_errors():
     result = await service.get_stats(chat_id=1)
 
     assert result["memory_stats"]["status"] == "error"
-    assert "boom" in result["memory_stats"]["error"]
+    assert result["memory_stats"]["error"] == "Memory storage unavailable"
+    assert "boom" not in result["memory_stats"]["error"]

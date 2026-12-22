@@ -396,6 +396,28 @@ async def test_create_web_app_accepts_settings_without_container(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_cross_site_unsafe_request_is_blocked(tmp_path):
+    settings = make_settings()
+    container = make_container(settings, tmp_path)
+    container.chat_import_service.cancel_import.return_value = {"cancelled": False}
+    app = create_web_app(container=container, config=container.config)
+    auth = {"Authorization": basic_header("admin", PASSWORD)}
+
+    async with make_client(app) as client:
+        cross_site = await client.post(
+            "/api/import/cancel", headers={**auth, "Sec-Fetch-Site": "cross-site"}
+        )
+        same_origin = await client.post(
+            "/api/import/cancel", headers={**auth, "Sec-Fetch-Site": "same-origin"}
+        )
+        without_header = await client.post("/api/import/cancel", headers=auth)
+
+    assert cross_site.status_code == 403
+    assert same_origin.status_code == 200
+    assert without_header.status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_cors_is_same_origin_only_by_default(tmp_path):
     settings = make_settings()
     container = make_container(settings, tmp_path)

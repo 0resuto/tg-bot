@@ -83,3 +83,34 @@ async def test_check_all_flags_missing_credentials_and_failures():
     assert by_id["redis"]["error"] == "Redis unavailable"
     assert "pg down" not in by_id["postgres"]["error"]
     assert "redis down" not in by_id["redis"]["error"]
+
+
+@pytest.mark.asyncio
+async def test_check_all_reports_generic_neo4j_error():
+    engine = MagicMock()
+    connection = AsyncMock()
+    engine.connect.return_value.__aenter__ = AsyncMock(return_value=connection)
+    engine.connect.return_value.__aexit__ = AsyncMock(return_value=False)
+    engine.dispose = AsyncMock()
+
+    redis_client = MagicMock()
+    redis_client.ping = AsyncMock()
+    redis_client.aclose = AsyncMock()
+
+    neo4j_driver = MagicMock()
+    neo4j_driver.verify_connectivity = AsyncMock(side_effect=RuntimeError("neo4j secret detail"))
+    neo4j_driver.close = AsyncMock()
+
+    with (
+        patch("bot.api.services.health_service.create_async_engine_instance", return_value=engine),
+        patch("bot.api.services.health_service.aioredis.from_url", return_value=redis_client),
+        patch("bot.api.services.health_service.AsyncGraphDatabase") as async_db,
+    ):
+        async_db.driver.return_value = neo4j_driver
+        data = await SystemHealthService(_settings()).check_all()
+
+    by_id = {item["id"]: item for item in data["items"]}
+    assert by_id["neo4j"]["status"] == "error"
+    assert by_id["neo4j"]["error"] == "Neo4j unavailable"
+    assert "neo4j secret detail" not in by_id["neo4j"]["error"]
+    assert data["all_ready"] is False

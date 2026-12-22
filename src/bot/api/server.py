@@ -40,12 +40,10 @@ def create_web_app(
 ) -> FastAPI:
     """Instantiate and configure the FastAPI web dashboard application."""
     if container is None:
-        effective_settings = settings if isinstance(settings, Settings) else Settings()
-        effective_config = config or WebConfig()
-        container = WebContainer(settings=effective_settings, config=effective_config)
-    else:
-        effective_settings = settings if isinstance(settings, Settings) else container.settings
-        effective_config = config or container.config
+        initial_settings = settings if isinstance(settings, Settings) else Settings()
+        container = WebContainer(settings=initial_settings, config=config or WebConfig())
+    effective_settings = container.settings
+    effective_config = config or container.config
 
     app = FastAPI(
         title="Telegram Memory Bot Dashboard",
@@ -64,6 +62,11 @@ def create_web_app(
     async def require_dashboard_auth(
         request: Request, call_next: RequestResponseEndpoint
     ) -> Response:
+        if (
+            request.method not in {"GET", "HEAD", "OPTIONS"}
+            and request.headers.get("sec-fetch-site", "").lower() == "cross-site"
+        ):
+            return JSONResponse(status_code=403, content={"detail": "Cross-site request blocked"})
         if (
             is_dashboard_auth_configured(effective_settings)
             and request.method != "OPTIONS"

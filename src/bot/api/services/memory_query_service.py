@@ -97,7 +97,8 @@ class MemoryQueryService:
                     ),
                 }
             except Exception as exc:
-                mem_stats = {"status": "error", "error": str(exc)}
+                logger.warning("Failed to load memory stats", error=str(exc))
+                mem_stats = {"status": "error", "error": "Memory storage unavailable"}
 
         return {
             "memory_stats": mem_stats,

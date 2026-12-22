@@ -2142,16 +2142,12 @@ dependencies = [
 dev = [
     { name = "aiosqlite" },
     { name = "fakeredis", extra = ["lua"] },
+    { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "ruff" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "mypy" },
 ]
 
 [package.metadata]
@@ -2166,6 +2162,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "graphiti-core" },
     { name = "httpx", specifier = ">=0.28.1" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.3.1" },
     { name = "openai", specifier = ">=1.0" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.0.0" },
     { name = "pydantic", specifier = ">=2.0" },
@@ -2183,9 +2180,6 @@ requires-dist = [
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 provides-extras = ["dev"]
-
-[package.metadata.requires-dev]
-dev = [{ name = "mypy", specifier = ">=2.3.1" }]
 
 [[package]]
 name = "truststore"

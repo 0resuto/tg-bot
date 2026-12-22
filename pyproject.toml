@@ -36,6 +36,7 @@ dev = [
     "fakeredis[lua]>=2.21",
     "ruff>=0.9.0",
     "pre-commit>=4.0.0",
+    "mypy>=2.3.1",
 ]
 
 [build-system]
@@ -75,8 +76,3 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["cyrtranslit.*"]
 ignore_missing_imports = true
-
-[dependency-groups]
-dev = [
-    "mypy>=2.3.1",
-]
